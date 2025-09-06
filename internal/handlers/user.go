@@ -304,6 +304,7 @@ func (h *UserHandler) GetWatchHistory(c *gin.Context) {
 }
 
 func (h *UserHandler) CreateChannel(c *gin.Context) {
+	// Get user ID from context
 	userID, exists := c.Get("userID")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, models.APIResponse{
@@ -332,11 +333,21 @@ func (h *UserHandler) CreateChannel(c *gin.Context) {
 		return
 	}
 
+	// Parse request body
 	var req models.CreateChannelRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, models.APIResponse{
 			Success: false,
-			Error:   err.Error(),
+			Error:   "Invalid request body: " + err.Error(),
+		})
+		return
+	}
+
+	// Validate required fields
+	if req.Title == nil || *req.Title == "" {
+		c.JSON(http.StatusBadRequest, models.APIResponse{
+			Success: false,
+			Error:   "Channel title is required",
 		})
 		return
 	}
@@ -349,15 +360,27 @@ func (h *UserHandler) CreateChannel(c *gin.Context) {
 			Error:   "User already has a channel",
 		})
 		return
+	} else if err != gorm.ErrRecordNotFound {
+		c.JSON(http.StatusInternalServerError, models.APIResponse{
+			Success: false,
+			Error:   "Failed to check existing channels",
+		})
+		return
+	}
+
+	// Initialize tags if nil
+	tags := req.Tags
+	if tags == nil {
+		tags = []string{}
 	}
 
 	// Create channel
 	channel := models.Channel{
-		UserID:    userUUID,
-		Title:     req.Title,
-		Category:  req.Category,
-		Tags:      req.Tags,
-		IsLive:    false,
+		UserID:   userUUID,
+		Title:    req.Title,
+		Category: req.Category,
+		Tags:     tags,
+		IsLive:   false,
 	}
 
 	if err := h.db.Create(&channel).Error; err != nil {
