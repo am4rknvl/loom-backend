@@ -1,444 +1,390 @@
-swagger: "2.0"
-info:
-  title: "Streaming Platform API"
-  description: "A Twitch-like streaming platform backend with tipping functionality"
-  version: "1.0.0"
-  contact:
-    name: "API Support"
-host: "localhost:8080"
-basePath: "/api/v1"
-schemes:
-  - "http"
-  - "https"
-
-securityDefinitions:
-  BearerAuth:
-    type: apiKey
-    in: header
-    name: Authorization
-    description: "Enter 'Bearer {token}'"
-
-tags:
-  - name: "auth"
-    description: "Authentication endpoints"
-  - name: "users"
-    description: "User management"
-  - name: "streams"
-    description: "Stream management"
-  - name: "tips"
-    description: "Tipping system"
-  - name: "admin"
-    description: "Admin endpoints"
-
-paths:
-  /auth/register:
-    post:
-      tags:
-        - "auth"
-      summary: "Register a new user"
-      consumes:
-        - "application/json"
-      produces:
-        - "application/json"
-      parameters:
-        - in: "body"
-          name: "body"
-          required: true
-          schema:
-            $ref: "#/definitions/RegisterRequest"
-      responses:
-        201:
-          description: "User registered successfully"
-          schema:
-            $ref: "#/definitions/AuthResponse"
-        400:
-          description: "Bad request"
-        409:
-          description: "User already exists"
-
-  /auth/login:
-    post:
-      tags:
-        - "auth"
-      summary: "Login user"
-      consumes:
-        - "application/json"
-      produces:
-        - "application/json"
-      parameters:
-        - in: "body"
-          name: "body"
-          required: true
-          schema:
-            $ref: "#/definitions/LoginRequest"
-      responses:
-        200:
-          description: "Login successful"
-          schema:
-            $ref: "#/definitions/AuthResponse"
-        401:
-          description: "Invalid credentials"
-        403:
-          description: "Account banned"
-
-  /auth/refresh:
-    post:
-      tags:
-        - "auth"
-      summary: "Refresh access token"
-      security:
-        - BearerAuth: []
-      produces:
-        - "application/json"
-      responses:
-        200:
-          description: "Token refreshed"
-          schema:
-            $ref: "#/definitions/AuthResponse"
-        401:
-          description: "Unauthorized"
-
-  /users/profile:
-    get:
-      tags:
-        - "users"
-      summary: "Get user profile"
-      security:
-        - BearerAuth: []
-      produces:
-        - "application/json"
-      responses:
-        200:
-          description: "User profile"
-          schema:
-            $ref: "#/definitions/User"
-        401:
-          description: "Unauthorized"
-
-    put:
-      tags:
-        - "users"
-      summary: "Update user profile"
-      security:
-        - BearerAuth: []
-      consumes:
-        - "application/json"
-      produces:
-        - "application/json"
-      parameters:
-        - in: "body"
-          name: "body"
-          required: true
-          schema:
-            $ref: "#/definitions/UpdateProfileRequest"
-      responses:
-        200:
-          description: "Profile updated"
-        401:
-          description: "Unauthorized"
-
-  /streams:
-    get:
-      tags:
-        - "streams"
-      summary: "Get live streams"
-      produces:
-        - "application/json"
-      parameters:
-        - name: "page"
-          in: "query"
-          type: "integer"
-          default: 1
-        - name: "limit"
-          in: "query"
-          type: "integer"
-          default: 20
-        - name: "category"
-          in: "query"
-          type: "string"
-      responses:
-        200:
-          description: "List of streams"
-          schema:
-            $ref: "#/definitions/PaginatedStreams"
-
-    post:
-      tags:
-        - "streams"
-      summary: "Create a new stream"
-      security:
-        - BearerAuth: []
-      consumes:
-        - "application/json"
-      produces:
-        - "application/json"
-      parameters:
-        - in: "body"
-          name: "body"
-          required: true
-          schema:
-            $ref: "#/definitions/CreateStreamRequest"
-      responses:
-        201:
-          description: "Stream created"
-          schema:
-            $ref: "#/definitions/Stream"
-        401:
-          description: "Unauthorized"
-
-  /tips:
-    post:
-      tags:
-        - "tips"
-      summary: "Send a tip"
-      security:
-        - BearerAuth: []
-      consumes:
-        - "application/json"
-      produces:
-        - "application/json"
-      parameters:
-        - in: "body"
-          name: "body"
-          required: true
-          schema:
-            $ref: "#/definitions/CreateTipRequest"
-      responses:
-        201:
-          description: "Tip sent successfully"
-          schema:
-            $ref: "#/definitions/Tip"
-        400:
-          description: "Bad request"
-        401:
-          description: "Unauthorized"
-
-    get:
-      tags:
-        - "tips"
-      summary: "Get user tips"
-      security:
-        - BearerAuth: []
-      produces:
-        - "application/json"
-      parameters:
-        - name: "type"
-          in: "query"
-          type: "string"
-          enum: ["sent", "received"]
-        - name: "page"
-          in: "query"
-          type: "integer"
-          default: 1
-        - name: "limit"
-          in: "query"
-          type: "integer"
-          default: 20
-      responses:
-        200:
-          description: "List of tips"
-          schema:
-            $ref: "#/definitions/PaginatedTips"
-
+basePath: /api
 definitions:
-  RegisterRequest:
-    type: "object"
-    required:
-      - "username"
-      - "email"
-      - "password"
+  models.APIResponse:
     properties:
-      username:
-        type: "string"
-        minLength: 3
-        maxLength: 20
-      email:
-        type: "string"
-        format: "email"
-      password:
-        type: "string"
-        minLength: 6
-
-  LoginRequest:
-    type: "object"
-    required:
-      - "email"
-      - "password"
-    properties:
-      email:
-        type: "string"
-        format: "email"
-      password:
-        type: "string"
-
-  UpdateProfileRequest:
-    type: "object"
-    properties:
-      avatar_url:
-        type: "string"
-      bio:
-        type: "string"
-
-  CreateStreamRequest:
-    type: "object"
-    properties:
-      title:
-        type: "string"
-      description:
-        type: "string"
-
-  CreateTipRequest:
-    type: "object"
-    required:
-      - "to_user_id"
-      - "amount_cents"
-      - "idempotency_key"
-    properties:
-      stream_id:
-        type: "string"
-        format: "uuid"
-      to_user_id:
-        type: "string"
-        format: "uuid"
-      amount_cents:
-        type: "integer"
-        minimum: 1
-      idempotency_key:
-        type: "string"
-
-  User:
-    type: "object"
-    properties:
-      id:
-        type: "string"
-        format: "uuid"
-      role:
-        type: "string"
-        enum: ["viewer", "creator", "admin"]
-      email:
-        type: "string"
-      email_verified:
-        type: "boolean"
-      username:
-        type: "string"
-      avatar_url:
-        type: "string"
-      bio:
-        type: "string"
-      created_at:
-        type: "string"
-        format: "date-time"
-      updated_at:
-        type: "string"
-        format: "date-time"
-
-  Stream:
-    type: "object"
-    properties:
-      id:
-        type: "string"
-        format: "uuid"
-      channel_id:
-        type: "string"
-        format: "uuid"
-      title:
-        type: "string"
-      description:
-        type: "string"
-      status:
-        type: "string"
-        enum: ["scheduled", "live", "ended", "archiving", "archived", "banned"]
-      concurrent_viewers:
-        type: "integer"
-      total_viewers:
-        type: "integer"
-      started_at:
-        type: "string"
-        format: "date-time"
-      ended_at:
-        type: "string"
-        format: "date-time"
-
-  Tip:
-    type: "object"
-    properties:
-      id:
-        type: "string"
-        format: "uuid"
-      stream_id:
-        type: "string"
-        format: "uuid"
-      from_user_id:
-        type: "string"
-        format: "uuid"
-      to_user_id:
-        type: "string"
-        format: "uuid"
-      amount_cents:
-        type: "integer"
-      currency:
-        type: "string"
-      status:
-        type: "string"
-        enum: ["initiated", "authorized", "captured", "released", "refunded", "failed"]
-      commission_bps:
-        type: "integer"
-      created_at:
-        type: "string"
-        format: "date-time"
-
-  AuthResponse:
-    type: "object"
+      data: {}
+      error:
+        type: string
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+  models.AuthResponse:
     properties:
       access_token:
-        type: "string"
-      refresh_token:
-        type: "string"
-      user:
-        $ref: "#/definitions/User"
+        type: string
       expires_in:
-        type: "integer"
-
-  APIResponse:
-    type: "object"
+        description: seconds
+        type: integer
+      refresh_token:
+        type: string
+      user:
+        $ref: '#/definitions/models.User'
+    type: object
+  models.Category:
     properties:
-      success:
-        type: "boolean"
-      data:
-        type: "object"
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      streams:
+        description: Relationships
+        items:
+          $ref: '#/definitions/models.Stream'
+        type: array
+      updated_at:
+        type: string
+    type: object
+  models.Channel:
+    properties:
+      category:
+        type: string
+      created_at:
+        type: string
+      current_stream:
+        $ref: '#/definitions/models.Stream'
+      current_stream_id:
+        type: string
+      followers_count:
+        type: integer
+      follows:
+        items:
+          $ref: '#/definitions/models.Follow'
+        type: array
+      id:
+        type: string
+      is_live:
+        type: boolean
+      streams:
+        items:
+          $ref: '#/definitions/models.Stream'
+        type: array
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      updated_at:
+        type: string
+      user:
+        allOf:
+        - $ref: '#/definitions/models.User'
+        description: Relationships
+      user_id:
+        type: string
+    type: object
+  models.ChatMessage:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      is_deleted:
+        type: boolean
       message:
-        type: "string"
-      error:
-        type: "string"
-
-  PaginatedStreams:
-    type: "object"
+        type: string
+      stream_id:
+        type: string
+      user:
+        $ref: '#/definitions/models.User'
+      user_id:
+        type: string
+    type: object
+  models.Follow:
     properties:
-      data:
-        type: "array"
-        items:
-          $ref: "#/definitions/Stream"
-      total:
-        type: "integer"
-      page:
-        type: "integer"
-      limit:
-        type: "integer"
-      totalPages:
-        type: "integer"
-
-  PaginatedTips:
-    type: "object"
+      channel:
+        $ref: '#/definitions/models.Channel'
+      channel_id:
+        type: string
+      created_at:
+        type: string
+      follower:
+        allOf:
+        - $ref: '#/definitions/models.User'
+        description: Relationships
+      follower_id:
+        type: string
+    type: object
+  models.JSONB:
+    additionalProperties: true
+    type: object
+  models.LoginRequest:
     properties:
-      data:
-        type: "array"
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  models.RegisterRequest:
+    properties:
+      email:
+        type: string
+      password:
+        minLength: 6
+        type: string
+      username:
+        maxLength: 20
+        minLength: 3
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
+  models.Stream:
+    properties:
+      category:
+        $ref: '#/definitions/models.Category'
+      category_id:
+        type: string
+      channel:
+        allOf:
+        - $ref: '#/definitions/models.Channel'
+        description: Relationships
+      channel_id:
+        type: string
+      chat_messages:
         items:
-          $ref: "#/definitions/Tip"
-      total:
-        type: "integer"
-      page:
-        type: "integer"
-      limit:
-        type: "integer"
-      totalPages:
-        type: "integer"
+          $ref: '#/definitions/models.ChatMessage'
+        type: array
+      concurrent_viewers:
+        type: integer
+      description:
+        type: string
+      ended_at:
+        type: string
+      hls_url:
+        type: string
+      id:
+        type: string
+      preview_thumbnail_url:
+        type: string
+      started_at:
+        type: string
+      status:
+        type: string
+      tips:
+        items:
+          $ref: '#/definitions/models.Tip'
+        type: array
+      title:
+        type: string
+      total_viewers:
+        type: integer
+      vod:
+        $ref: '#/definitions/models.VOD'
+    type: object
+  models.Tip:
+    properties:
+      amount_cents:
+        type: integer
+      commission_bps:
+        description: 10% = 1000 bps
+        type: integer
+      created_at:
+        type: string
+      currency:
+        type: string
+      from_user:
+        $ref: '#/definitions/models.User'
+      from_user_id:
+        type: string
+      gateway:
+        type: string
+      gateway_txn_id:
+        type: string
+      id:
+        type: string
+      idempotency_key:
+        type: string
+      status:
+        type: string
+      stream:
+        allOf:
+        - $ref: '#/definitions/models.Stream'
+        description: Relationships
+      stream_id:
+        type: string
+      to_user:
+        $ref: '#/definitions/models.User'
+      to_user_id:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.User:
+    properties:
+      avatar_url:
+        type: string
+      bio:
+        type: string
+      channel:
+        $ref: '#/definitions/models.Channel'
+      created_at:
+        type: string
+      email:
+        type: string
+      email_verified:
+        type: boolean
+      id:
+        type: string
+      role:
+        type: string
+      socials:
+        $ref: '#/definitions/models.JSONB'
+      updated_at:
+        type: string
+      username:
+        type: string
+      wallet:
+        $ref: '#/definitions/models.Wallet'
+    type: object
+  models.VOD:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      duration_seconds:
+        type: integer
+      id:
+        type: string
+      playback_url:
+        type: string
+      storage_key:
+        type: string
+      stream:
+        allOf:
+        - $ref: '#/definitions/models.Stream'
+        description: Relationships
+      stream_id:
+        type: string
+      title:
+        type: string
+    type: object
+  models.Wallet:
+    properties:
+      available_cents:
+        type: integer
+      currency:
+        type: string
+      pending_cents:
+        type: integer
+      user_id:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: A Twitch-like streaming platform backend with tipping functionality
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: Streaming Platform API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate user and return access token
+      parameters:
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Login successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/models.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.AuthResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+        "401":
+          description: Invalid credentials
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+        "403":
+          description: Account banned
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+      summary: Login user
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user account
+      parameters:
+      - description: Registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: User registered successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/models.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.AuthResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+        "409":
+          description: User already exists
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+      summary: Register a new user
+      tags:
+      - auth
+schemes:
+- http
+- https
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

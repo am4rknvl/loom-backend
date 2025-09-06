@@ -1,0 +1,588 @@
+{
+	"info": {
+		"_postman_id": "streaming-platform-api",
+		"name": "Streaming Platform API",
+		"description": "Complete API collection for the Twitch-like streaming platform with tipping functionality",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{access_token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080/api",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Register",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"username\": \"testuser\", \"email\": \"test@example.com\", \"password\": \"password123\"}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/register",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const response = pm.response.json();",
+									"    if (response.data && response.data.access_token) {",
+									"        pm.collectionVariables.set('access_token', response.data.access_token);",
+									"    }",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\": \"test@example.com\", \"password\": \"password123\"}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/auth/logout",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "logout"]
+						}
+					}
+				},
+				{
+					"name": "Refresh Token",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/auth/refresh",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "refresh"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Streams",
+			"item": [
+				{
+					"name": "Get All Streams",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/streams",
+							"host": ["{{base_url}}"],
+							"path": ["streams"]
+						}
+					}
+				},
+				{
+					"name": "Create Stream",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"My Gaming Stream\", \"description\": \"Playing the latest games\", \"category_id\": \"gaming\"}"
+						},
+						"url": {
+							"raw": "{{base_url}}/streams",
+							"host": ["{{base_url}}"],
+							"path": ["streams"]
+						}
+					}
+				},
+				{
+					"name": "Get Trending Streams",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/streams/trending",
+							"host": ["{{base_url}}"],
+							"path": ["streams", "trending"]
+						}
+					}
+				},
+				{
+					"name": "Get Categories",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/streams/categories",
+							"host": ["{{base_url}}"],
+							"path": ["streams", "categories"]
+						}
+					}
+				},
+				{
+					"name": "Search Streams",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/streams/search?q=gaming",
+							"host": ["{{base_url}}"],
+							"path": ["streams", "search"],
+							"query": [
+								{
+									"key": "q",
+									"value": "gaming"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Stream by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/streams/:id",
+							"host": ["{{base_url}}"],
+							"path": ["streams", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "stream-id-here"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Update Stream",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"Updated Stream Title\", \"description\": \"Updated description\"}"
+						},
+						"url": {
+							"raw": "{{base_url}}/streams/:id",
+							"host": ["{{base_url}}"],
+							"path": ["streams", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "stream-id-here"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Delete Stream",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/streams/:id",
+							"host": ["{{base_url}}"],
+							"path": ["streams", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "stream-id-here"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Follow Stream",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/streams/:id/follow",
+							"host": ["{{base_url}}"],
+							"path": ["streams", ":id", "follow"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "stream-id-here"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Unfollow Stream",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/streams/:id/follow",
+							"host": ["{{base_url}}"],
+							"path": ["streams", ":id", "follow"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "stream-id-here"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Users",
+			"item": [
+				{
+					"name": "Get Profile",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/users/profile",
+							"host": ["{{base_url}}"],
+							"path": ["users", "profile"]
+						}
+					}
+				},
+				{
+					"name": "Update Profile",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"bio\": \"Updated bio\", \"avatar_url\": \"https://example.com/avatar.jpg\"}"
+						},
+						"url": {
+							"raw": "{{base_url}}/users/profile",
+							"host": ["{{base_url}}"],
+							"path": ["users", "profile"]
+						}
+					}
+				},
+				{
+					"name": "Get Followers",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/users/followers",
+							"host": ["{{base_url}}"],
+							"path": ["users", "followers"]
+						}
+					}
+				},
+				{
+					"name": "Get Following",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/users/following",
+							"host": ["{{base_url}}"],
+							"path": ["users", "following"]
+						}
+					}
+				},
+				{
+					"name": "Get Watch History",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/watch-history?page=1&limit=20",
+							"host": ["{{base_url}}"],
+							"path": ["users", "watch-history"],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Channel",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"My Gaming Channel\",\n  \"category\": \"Gaming\",\n  \"tags\": [\"gaming\", \"live\", \"entertainment\"]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/users/channel",
+							"host": ["{{base_url}}"],
+							"path": ["users", "channel"]
+						}
+					}
+				},
+				{
+					"name": "Get Channel",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/channel",
+							"host": ["{{base_url}}"],
+							"path": ["users", "channel"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Tips & Payments",
+			"item": [
+				{
+					"name": "Create Tip",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"stream_id\": \"stream-id-here\", \"amount_cents\": 500, \"currency\": \"USD\", \"message\": \"Great stream!\"}"
+						},
+						"url": {
+							"raw": "{{base_url}}/tips",
+							"host": ["{{base_url}}"],
+							"path": ["tips"]
+						}
+					}
+				},
+				{
+					"name": "Get Tip History",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tips/history",
+							"host": ["{{base_url}}"],
+							"path": ["tips", "history"]
+						}
+					}
+				},
+				{
+					"name": "Get Wallet Balance",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tips/balance",
+							"host": ["{{base_url}}"],
+							"path": ["tips", "balance"]
+						}
+					}
+				},
+				{
+					"name": "Withdraw Funds",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"amount_cents\": 1000, \"currency\": \"USD\"}"
+						},
+						"url": {
+							"raw": "{{base_url}}/tips/withdraw",
+							"host": ["{{base_url}}"],
+							"path": ["tips", "withdraw"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Admin",
+			"item": [
+				{
+					"name": "Get All Users",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/admin/users",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "users"]
+						}
+					}
+				},
+				{
+					"name": "Get All Streams",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/admin/streams",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "streams"]
+						}
+					}
+				},
+				{
+					"name": "Get Transactions",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/admin/transactions",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "transactions"]
+						}
+					}
+				},
+				{
+					"name": "Get Analytics",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/admin/analytics",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "analytics"]
+						}
+					}
+				},
+				{
+					"name": "Ban User",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/admin/users/:id/ban",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "users", ":id", "ban"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "user-id-here"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Unban User",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/admin/users/:id/unban",
+							"host": ["{{base_url}}"],
+							"path": ["admin", "users", ":id", "unban"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "user-id-here"
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

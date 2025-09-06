@@ -1,5 +1,6 @@
 -- Create sessions table
-CREATE TABLE IF NOT EXISTS sessions (
+DROP TABLE IF EXISTS sessions CASCADE;
+CREATE TABLE sessions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     refresh_token VARCHAR(255) UNIQUE NOT NULL,

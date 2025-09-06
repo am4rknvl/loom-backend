@@ -3,6 +3,7 @@ package database
 import (
 	"fmt"
 	"log"
+	"os"
 
 	"streaming-platform-backend/internal/config"
 	"streaming-platform-backend/internal/models"
@@ -45,75 +46,44 @@ func Initialize(cfg *config.Config) (*gorm.DB, error) {
 }
 
 func AutoMigrate(db *gorm.DB) error {
-	// Enable required PostgreSQL extensions
-	if err := enableExtensions(db); err != nil {
-		return fmt.Errorf("failed to enable extensions: %w", err)
+	return runSQLMigrations(db)
+}
+
+func runSQLMigrations(db *gorm.DB) error {
+	migrationFiles := []string{
+		"migrations/001_create_users.sql",
+		"migrations/002_create_categories.sql",
+		"migrations/003_create_sessions.sql",
+		"migrations/004_create_wallets.sql",
+		"migrations/005_create_channels.sql",
+		"migrations/006_create_streams.sql",
+		"migrations/007_create_follows.sql",
+		"migrations/008_create_remaining_tables.sql",
 	}
 
-	// Migrate tables in dependency order - one at a time to ensure proper sequencing
-	// 1. Independent tables first
-	if err := db.AutoMigrate(&models.User{}); err != nil {
-		return err
+	for _, file := range migrationFiles {
+		log.Printf("Running migration: %s", file)
+		if err := executeSQLFile(db, file); err != nil {
+			return fmt.Errorf("failed to execute migration %s: %w", file, err)
+		}
+		log.Printf("Migration %s completed successfully", file)
 	}
-	if err := db.AutoMigrate(&models.Category{}); err != nil {
-		return err
+
+	log.Println("All database migrations completed successfully")
+	return nil
+}
+
+func executeSQLFile(db *gorm.DB, filename string) error {
+	content, err := os.ReadFile(filename)
+	if err != nil {
+		return fmt.Errorf("failed to read migration file %s: %w", filename, err)
 	}
-	
-	// 2. Tables that depend on User
-	if err := db.AutoMigrate(&models.Session{}); err != nil {
-		return fmt.Errorf("failed to migrate Session: %w", err)
+
+	// Execute the SQL content
+	if err := db.Exec(string(content)).Error; err != nil {
+		return fmt.Errorf("failed to execute SQL from %s: %w", filename, err)
 	}
-	if err := db.AutoMigrate(&models.Wallet{}); err != nil {
-		return fmt.Errorf("failed to migrate Wallet: %w", err)
-	}
-	
-	log.Println("Creating channels table...")
-	if err := db.AutoMigrate(&models.Channel{}); err != nil {
-		return fmt.Errorf("failed to migrate Channel: %w", err)
-	}
-	log.Println("Channels table created successfully")
-	
-	// 3. Tables that depend on Channel
-	if err := db.AutoMigrate(&models.Stream{}); err != nil {
-		return err
-	}
-	if err := db.AutoMigrate(&models.Follow{}); err != nil {
-		return err
-	}
-	
-	// 4. Tables that depend on Stream
-	if err := db.AutoMigrate(&models.VOD{}); err != nil {
-		return err
-	}
-	if err := db.AutoMigrate(&models.ChatMessage{}); err != nil {
-		return err
-	}
-	if err := db.AutoMigrate(&models.ChatModeration{}); err != nil {
-		return err
-	}
-	
-	// 5. Tables that depend on User and Stream
-	if err := db.AutoMigrate(&models.WatchHistory{}); err != nil {
-		return err
-	}
-	if err := db.AutoMigrate(&models.Tip{}); err != nil {
-		return err
-	}
-	
-	// 6. Remaining tables
-	if err := db.AutoMigrate(&models.LedgerEntry{}); err != nil {
-		return err
-	}
-	if err := db.AutoMigrate(&models.Notification{}); err != nil {
-		return err
-	}
-	if err := db.AutoMigrate(&models.Payout{}); err != nil {
-		return err
-	}
-	if err := db.AutoMigrate(&models.Report{}); err != nil {
-		return err
-	}
-	
+
 	return nil
 }
 

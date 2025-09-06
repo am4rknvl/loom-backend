@@ -52,10 +52,12 @@ CREATE TABLE IF NOT EXISTS tips (
 );
 
 CREATE TABLE IF NOT EXISTS ledger_entries (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    wallet_id UUID NOT NULL REFERENCES wallets(id) ON DELETE CASCADE,
-    transaction_type VARCHAR(20) NOT NULL CHECK (transaction_type IN ('tip_received', 'tip_sent', 'commission', 'payout', 'refund')),
+    id BIGSERIAL PRIMARY KEY,
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    counterparty_user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    type VARCHAR(50) NOT NULL CHECK (type IN ('tip_escrow', 'tip_release', 'commission', 'refund', 'payout_request', 'payout', 'payout_reject')),
     amount_cents BIGINT NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'ETB',
     reference_id UUID,
     description TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW()
@@ -104,7 +106,7 @@ CREATE INDEX IF NOT EXISTS idx_watch_history_stream_id ON watch_history(stream_i
 CREATE INDEX IF NOT EXISTS idx_tips_tipper_id ON tips(tipper_id);
 CREATE INDEX IF NOT EXISTS idx_tips_stream_id ON tips(stream_id);
 CREATE INDEX IF NOT EXISTS idx_tips_status ON tips(status);
-CREATE INDEX IF NOT EXISTS idx_ledger_entries_wallet_id ON ledger_entries(wallet_id);
+CREATE INDEX IF NOT EXISTS idx_ledger_entries_user_id ON ledger_entries(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS idx_payouts_user_id ON payouts(user_id);
 CREATE INDEX IF NOT EXISTS idx_reports_reporter_id ON reports(reporter_id);

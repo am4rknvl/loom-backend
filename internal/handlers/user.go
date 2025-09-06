@@ -7,6 +7,7 @@ import (
 	"streaming-platform-backend/internal/models"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -299,5 +300,108 @@ func (h *UserHandler) GetWatchHistory(c *gin.Context) {
 	c.JSON(http.StatusOK, models.APIResponse{
 		Success: true,
 		Data:    response,
+	})
+}
+
+func (h *UserHandler) CreateChannel(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, models.APIResponse{
+			Success: false,
+			Error:   "User not authenticated",
+		})
+		return
+	}
+
+	// Parse userID string to UUID
+	userIDStr, ok := userID.(string)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, models.APIResponse{
+			Success: false,
+			Error:   "Invalid user ID format",
+		})
+		return
+	}
+
+	userUUID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, models.APIResponse{
+			Success: false,
+			Error:   "Invalid user ID format",
+		})
+		return
+	}
+
+	var req models.CreateChannelRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, models.APIResponse{
+			Success: false,
+			Error:   err.Error(),
+		})
+		return
+	}
+
+	// Check if user already has a channel
+	var existingChannel models.Channel
+	if err := h.db.Where("user_id = ?", userUUID).First(&existingChannel).Error; err == nil {
+		c.JSON(http.StatusConflict, models.APIResponse{
+			Success: false,
+			Error:   "User already has a channel",
+		})
+		return
+	}
+
+	// Create channel
+	channel := models.Channel{
+		UserID:    userUUID,
+		Title:     req.Title,
+		Category:  req.Category,
+		Tags:      req.Tags,
+		IsLive:    false,
+	}
+
+	if err := h.db.Create(&channel).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, models.APIResponse{
+			Success: false,
+			Error:   "Failed to create channel",
+		})
+		return
+	}
+
+	// Load user relationship
+	h.db.Preload("User").First(&channel, channel.ID)
+	channel.User.PasswordHash = ""
+
+	c.JSON(http.StatusCreated, models.APIResponse{
+		Success: true,
+		Data:    channel,
+		Message: "Channel created successfully",
+	})
+}
+
+func (h *UserHandler) GetChannel(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, models.APIResponse{
+			Success: false,
+			Error:   "User not authenticated",
+		})
+		return
+	}
+
+	var channel models.Channel
+	if err := h.db.Preload("User").Where("user_id = ?", userID).First(&channel).Error; err != nil {
+		c.JSON(http.StatusNotFound, models.APIResponse{
+			Success: false,
+			Error:   "Channel not found",
+		})
+		return
+	}
+
+	channel.User.PasswordHash = ""
+
+	c.JSON(http.StatusOK, models.APIResponse{
+		Success: true,
+		Data:    channel,
 	})
 }
