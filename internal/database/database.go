@@ -75,10 +75,10 @@ func SeedData(db *gorm.DB) error {
 			}
 
 			admin := models.User{
-				Username:     "admin",
-				Email:        "admin@example.com",
-				PasswordHash: hashedPassword,
-				Role:         "admin",
+				Username:      "admin",
+				Email:         "admin@example.com",
+				PasswordHash:  hashedPassword,
+				Role:          "admin",
 				EmailVerified: true,
 			}
 
@@ -86,7 +86,6 @@ func SeedData(db *gorm.DB) error {
 				return fmt.Errorf("failed to create admin user: %w", err)
 			}
 
-			// Create wallet for admin user
 			wallet := models.Wallet{
 				UserID:         admin.ID,
 				AvailableCents: 0,
@@ -102,7 +101,6 @@ func SeedData(db *gorm.DB) error {
 	return nil
 }
 
-// Helper function for password hashing
 func hashPassword(password string) (string, error) {
 	return utils.HashPassword(password)
 }

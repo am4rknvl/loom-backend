@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 
+	"streaming-platform-backend/docs"
 	"streaming-platform-backend/internal/config"
 	"streaming-platform-backend/internal/database"
 	"streaming-platform-backend/internal/handlers"
@@ -13,6 +14,8 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 func main() {
@@ -55,6 +58,14 @@ func main() {
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
 	})
+
+	// Swagger documentation
+	docs.SwaggerInfo.Title = "Streaming Platform API"
+	docs.SwaggerInfo.Description = "A Twitch-like streaming platform backend with tipping functionality"
+	docs.SwaggerInfo.Version = "1.0"
+	docs.SwaggerInfo.Host = "localhost:8080"
+	docs.SwaggerInfo.BasePath = "/api/v1"
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	// WebSocket endpoint
 	r.GET("/ws", hub.ServeWS)
