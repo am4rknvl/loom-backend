@@ -45,23 +45,90 @@ func Initialize(cfg *config.Config) (*gorm.DB, error) {
 }
 
 func AutoMigrate(db *gorm.DB) error {
-	return db.AutoMigrate(
-		&models.User{},
-		&models.Session{},
-		&models.Channel{},
-		&models.Stream{},
-		&models.VOD{},
-		&models.WatchHistory{},
-		&models.Follow{},
-		&models.Notification{},
-		&models.ChatMessage{},
-		&models.ChatModeration{},
-		&models.Wallet{},
-		&models.LedgerEntry{},
-		&models.Tip{},
-		&models.Payout{},
-		&models.Report{},
-	)
+	// Enable required PostgreSQL extensions
+	if err := enableExtensions(db); err != nil {
+		return fmt.Errorf("failed to enable extensions: %w", err)
+	}
+
+	// Migrate tables in dependency order - one at a time to ensure proper sequencing
+	// 1. Independent tables first
+	if err := db.AutoMigrate(&models.User{}); err != nil {
+		return err
+	}
+	if err := db.AutoMigrate(&models.Category{}); err != nil {
+		return err
+	}
+	
+	// 2. Tables that depend on User
+	if err := db.AutoMigrate(&models.Session{}); err != nil {
+		return fmt.Errorf("failed to migrate Session: %w", err)
+	}
+	if err := db.AutoMigrate(&models.Wallet{}); err != nil {
+		return fmt.Errorf("failed to migrate Wallet: %w", err)
+	}
+	
+	log.Println("Creating channels table...")
+	if err := db.AutoMigrate(&models.Channel{}); err != nil {
+		return fmt.Errorf("failed to migrate Channel: %w", err)
+	}
+	log.Println("Channels table created successfully")
+	
+	// 3. Tables that depend on Channel
+	if err := db.AutoMigrate(&models.Stream{}); err != nil {
+		return err
+	}
+	if err := db.AutoMigrate(&models.Follow{}); err != nil {
+		return err
+	}
+	
+	// 4. Tables that depend on Stream
+	if err := db.AutoMigrate(&models.VOD{}); err != nil {
+		return err
+	}
+	if err := db.AutoMigrate(&models.ChatMessage{}); err != nil {
+		return err
+	}
+	if err := db.AutoMigrate(&models.ChatModeration{}); err != nil {
+		return err
+	}
+	
+	// 5. Tables that depend on User and Stream
+	if err := db.AutoMigrate(&models.WatchHistory{}); err != nil {
+		return err
+	}
+	if err := db.AutoMigrate(&models.Tip{}); err != nil {
+		return err
+	}
+	
+	// 6. Remaining tables
+	if err := db.AutoMigrate(&models.LedgerEntry{}); err != nil {
+		return err
+	}
+	if err := db.AutoMigrate(&models.Notification{}); err != nil {
+		return err
+	}
+	if err := db.AutoMigrate(&models.Payout{}); err != nil {
+		return err
+	}
+	if err := db.AutoMigrate(&models.Report{}); err != nil {
+		return err
+	}
+	
+	return nil
+}
+
+func enableExtensions(db *gorm.DB) error {
+	// Enable citext extension for case-insensitive text
+	if err := db.Exec("CREATE EXTENSION IF NOT EXISTS citext;").Error; err != nil {
+		return fmt.Errorf("failed to enable citext extension: %w", err)
+	}
+
+	// Enable uuid-ossp extension for UUID generation
+	if err := db.Exec("CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";").Error; err != nil {
+		return fmt.Errorf("failed to enable uuid-ossp extension: %w", err)
+	}
+
+	return nil
 }
 
 func SeedData(db *gorm.DB) error {
